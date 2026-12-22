@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pivoting Parallel Charts (Standard & Paired Stacked Bars) — 3D Carousel</title>
+  <style>
+    :root {
+      --bg-dark: #090b10;
+      --panel-bg: rgba(16, 20, 31, 0.92);
+      --card-bg: rgba(24, 30, 46, 0.9);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --accent-gold: #f5b942;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #34d399;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 15%, #161d31 0%, var(--bg-dark) 78%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.35rem 1rem;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.3rem, 2.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff, var(--accent-gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      margin-top: 0.25rem;
+    }
+
+    /* Top Control Bars */
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      margin-bottom: 1.35rem;
+      max-width: 1180px;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--panel-bg);
+      padding: 0.38rem;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+    }
+
+    .ds-pill, .mode-pill {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+    }
+
+    .ds-pill span.count {
+      font-size: 0.68rem;
+      padding: 0.08rem 0.4rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    .ds-pill.active {
+      background: linear-gradient(135deg, var(--accent-gold), #d97706);
+      color: #090b10;
+      box-shadow: 0 4px 12px rgba(245, 185, 66, 0.32);
+    }
+
+    .ds-pill.active span.count {
+      background: rgba(9, 11, 16, 0.22);
+      color: #090b10;
+    }
+
+    .mode-group {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .mode-pill.active {
+      background: linear-gradient(135deg, var(--accent-cyan), #0284c7);
+      color: #090b10;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.32);
+    }
+
+    /* Pivot Key Legend */
+    .pivot-legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      background: var(--panel-bg);
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      font-size: 0.78rem;
+    }
+
+    .pivot-legend-title {
+      color: var(--accent-gold);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.7rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.32rem;
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* 3D Carousel Stage */
+    .carousel-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 1180px;
+      height: 455px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1400px;
+      touch-action: pan-y;
+    }
+
+    .carousel-track {
+      position: relative;
+      width: 350px;
+      height: 430px;
+      transform-style: preserve-3d;
+    }
+
+    /* Dimension Card */
+    .dim-card {
+      position: absolute;
+      inset: 0;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 22px 45px -12px rgba(0, 0, 0, 0.75);
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.48s ease,
+                  border-color 0.25s ease,
+                  box-shadow 0.25s ease;
+      cursor: pointer;
+    }
+
+    .dim-card.active {
+      border-color: rgba(245, 185, 66, 0.72);
+      box-shadow: 0 25px 55px -10px rgba(0, 0, 0, 0.85),
+                  0 0 26px rgba(245, 185, 66, 0.2);
+    }
+
+    .dim-card.is-pivot {
+      border-color: var(--accent-gold);
+      background: linear-gradient(180deg, rgba(245, 185, 66, 0.14) 0%, rgba(24, 30, 46, 0.94) 40%);
+    }
+
+    .dim-card.paired-mode {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .dim-card.paired-mode.active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 25px 55px -10px rgba(0, 0, 0, 0.85),
+                  0 0 26px rgba(56, 189, 248, 0.22);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .axis-index {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .pivot-badge {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 0.18rem 0.58rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--accent-gold);
+      color: #090b10;
+    }
+
+    .axis-role-badge {
+      font-size: 0.66rem;
+      font-weight: 600;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .dim-name {
+      font-size: 1.24rem;
+      font-weight: 700;
+      margin-top: 0.45rem;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.38rem;
+    }
+
+    .pair-arrow {
+      color: var(--accent-cyan);
+      font-size: 0.95rem;
+    }
+
+    .dim-sub {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      margin-top: 0.18rem;
+      line-height: 1.35;
+    }
+
+    /* Affixed Horizontal Stacked Bar Chart Container */
+    .ppc-axis-box {
+      margin: 0.6rem 0;
+      background: rgba(9, 11, 16, 0.78);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0.65rem 0.7rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.52rem;
+      max-height: 235px;
+      overflow-y: auto;
+    }
+
+    .ppc-axis-box::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .ppc-axis-box::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 4px;
+    }
+
+    /* Vertical Parallel Axis Spine affixed to left of bars */
+    .ppc-spine {
+      position: absolute;
+      left: 9px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 2px;
+    }
+
+    .dim-card.is-pivot .ppc-spine {
+      background: var(--accent-gold);
+      box-shadow: 0 0 8px var(--accent-gold);
+    }
+
+    .dim-card.paired-mode .ppc-spine {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    .cat-row {
+      padding-left: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.22rem;
+    }
+
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .cat-header span.cat-total {
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    /* Stacked Bar Track */
+    .stacked-bar-track {
+      width: 100%;
+      height: 15px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-segment {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #090b10;
+      overflow: hidden;
+      white-space: nowrap;
+      border-right: 1px solid rgba(9, 11, 16, 0.45);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+
+    .bar-segment:last-child {
+      border-right: none;
+    }
+
+    /* Paired Mode Sub-Stack Indicators (Paired Dimension Sub-Groups inside each Primary Bar) */
+    .paired-group-block {
+      height: 100%;
+      display: flex;
+      position: relative;
+      border-right: 2px solid #090b10;
+    }
+
+    .paired-group-block:last-child {
+      border-right: none;
+    }
+
+    .paired-sub-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin-top: 0.15rem;
+    }
+
+    .paired-chip {
+      font-size: 0.63rem;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 0.06rem 0.36rem;
+      border-radius: 4px;
+    }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 0.5rem;
+      margin-top: 0.2rem;
+    }
+
+    .action-btn {
+      padding: 0.55rem 0.5rem;
+      border-radius: 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.15s ease, filter 0.15s ease, background 0.2s;
+    }
+
+    .dim-card:not(.active) .action-btn {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .btn-set-pivot {
+      background: linear-gradient(135deg, var(--accent-gold), #d97706);
+      color: #090b10;
+    }
+
+    .btn-set-pivot.current {
+      background: rgba(245, 185, 66, 0.2);
+      border: 1px solid var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    .btn-toggle {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-toggle.pinned {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .dim-card.active .action-btn:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    /* Navigation Controls & Active Tray */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      margin-top: 0.75rem;
+    }
+
+    .nav-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(245, 185, 66, 0.18);
+      border-color: var(--accent-gold);
+      transform: scale(1.06);
+    }
+
+    .dots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 500px;
+      gap: 0.4rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      cursor: pointer;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .dot.active {
+      width: 22px;
+      border-radius: 999px;
+      background: var(--accent-gold);
+    }
+
+    .active-axes-bar {
+      margin-top: 1rem;
+      background: var(--panel-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 0.65rem 1.05rem;
+      max-width: 940px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .axes-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.42rem;
+      font-size: 0.76rem;
+    }
+
+    .axes-label {
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 0.2rem;
+    }
+
+    .axis-chip {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-cyan);
+      padding: 0.18rem 0.58rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .axis-chip.pivot-chip {
+      background: rgba(245, 185, 66, 0.18);
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    #statusToast {
+      position: fixed;
+      bottom: 20px;
+      background: #1e293b;
+      border: 1px solid var(--accent-gold);
+      color: #fff;
+      padding: 0.65rem 1.15rem;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      opacity: 0;
+      transform: translateY(15px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 100;
+    }
+
+    #statusToast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Pivoting Parallel Charts — 3D Dimension Carousel</h1>
+    <p id="modeSubtitle">Standard Mode: Single-dimension stacked bars colored by Pivot Dimension</p>
+  </header>
+
+  <div class="top-controls">
+    <!-- Dataset Selector -->
+    <div class="pill-group" id="datasetBar"></div>
+
+    <!-- Standard vs Paired Mode Toggle -->
+    <div class="pill-group mode-group" id="modeToggleBar" role="group" aria-label="PPC Display Mode">
+      <button type="button" class="mode-pill active" data-mode="standard">Standard Mode</button>
+      <button type="button" class="mode-pill" data-mode="paired">Paired Mode (Stacked)</button>
+    </div>
+
+    <!-- Active Pivot Color Legend -->
+    <div class="pivot-legend" id="pivotLegend"></div>
+  </div>
+
+  <div class="carousel-wrapper" id="carouselStage">
+    <div class="carousel-track" id="carouselTrack"></div>
+  </div>
+
+  <div class="controls">
+    <button class="nav-btn" id="prevBtn" aria-label="Previous axis">&#8592;</button>
+    <div class="dots" id="dotsContainer"></div>
+    <button class="nav-btn" id="nextBtn" aria-label="Next axis">&#8594;</button>
+  </div>
+
+  <div class="active-axes-bar">
+    <div class="axes-list" id="activeAxesList"></div>
+    <div style="font-size: 0.75rem; color: var(--text-muted);" id="axisCounter"></div>
+  </div>
+
+  <div id="statusToast"></div>
+
+  <script>
+    const PIVOT_PALETTE = ["#38bdf8", "#f5b942", "#f43f5e", "#34d399", "#a855f7", "#fb923c"];
+
+    function generateTitanicRecords() {
+      const rows = [];
+      const specs = [
+        { Survived: "No", Pclass: "3rd Class", Sex: "Male", AgeGroup: "Adult (18–50)", Embarked: "Southampton", n: 300 },
+        { Survived: "No", Pclass: "3rd Class", Sex: "Female", AgeGroup: "Adult (18–50)", Embarked: "Southampton", n: 72 },
+        { Survived: "Yes", Pclass: "3rd Class", Sex: "Female", AgeGroup: "Child (<18)", Embarked: "Queenstown", n: 47 },
+        { Survived: "Yes", Pclass: "3rd Class", Sex: "Male", AgeGroup: "Adult (18–50)", Embarked: "Cherbourg", n: 47 },
+        { Survived: "No", Pclass: "2nd Class", Sex: "Male", AgeGroup: "Adult (18–50)", Embarked: "Southampton", n: 91 },
+        { Survived: "Yes", Pclass: "2nd Class", Sex: "Female", AgeGroup: "Adult (18–50)", Embarked: "Southampton", n: 70 },
+        { Survived: "Yes", Pclass: "2nd Class", Sex: "Male", AgeGroup: "Child (<18)", Embarked: "Cherbourg", n: 17 },
+        { Survived: "No", Pclass: "1st Class", Sex: "Male", AgeGroup: "Senior (50+)", Embarked: "Southampton", n: 77 },
+        { Survived: "Yes", Pclass: "1st Class", Sex: "Female", AgeGroup: "Adult (18–50)", Embarked: "Cherbourg", n: 91 },
+        { Survived: "Yes", Pclass: "1st Class", Sex: "Male", AgeGroup: "Adult (18–50)", Embarked: "Cherbourg", n: 45 }
+      ];
+      specs.forEach(s => { for (let i = 0; i < s.n; i++) rows.push(s); });
+      return rows;
+    }
+
+    function generateMushroomRecords() {
+      const rows = [];
+      const specs = [
+        { Class: "Edible", Odor: "None / Almond", CapShape: "Convex", GillColor: "White / Pink", Habitat: "Woods", n: 340 },
+        { Class: "Edible", Odor: "None / Almond", CapShape: "Flat", GillColor: "Brown", Habitat: "Grasses", n: 180 },
+        { Class: "Poisonous", Odor: "Foul / Pungent", CapShape: "Convex", GillColor: "Buff", Habitat: "Paths / Urban", n: 290 },
+        { Class: "Poisonous", Odor: "Foul / Pungent", CapShape: "Bell / Knobbed", GillColor: "Chocolate", Habitat: "Woods", n: 165 }
+      ];
+      specs.forEach(s => { for (let i = 0; i < s.n; i++) rows.push(s); });
+      return rows;
+    }
+
+    function generateCovidRecords() {
+      const rows = [];
+      const specs = [
+        { Wave: "Wave 1 (2020)", Region: "Metro", Severity: "Hospitalized", Vaccination: "Unvaccinated", n: 220 },
+        { Wave: "Wave 2 (2021)", Region: "North", Severity: "Mild / Outpatient", Vaccination: "Partial", n: 310 },
+        { Wave: "Wave 3 (Omicron)", Region: "South", Severity: "Mild / Outpatient", Vaccination: "Boosted", n: 420 },
+        { Wave: "Wave 3 (Omicron)", Region: "Metro", Severity: "ICU", Vaccination: "Unvaccinated", n: 95 }
+      ];
+      specs.forEach(s => { for (let i = 0; i < s.n; i++) rows.push(s); });
+      return rows;
+    }
+
+    function generateSurveyRecords() {
+      const rows = [];
+      const base = [
+        { Role: "Data Scientist", WorkMode: "Remote", Compensation: "$150k+", Satisfaction: "High (4–5)", n: 180 },
+        { Role: "Frontend Dev", WorkMode: "Hybrid", Compensation: "$110k–150k", Satisfaction: "Moderate (3)", n: 150 },
+        { Role: "UX Researcher", WorkMode: "Remote", Compensation: "$110k–150k", Satisfaction: "High (4–5)", n: 120 },
+        { Role: "Systems Eng", WorkMode: "On-Site", Compensation: "<$110k", Satisfaction: "Low (1–2)", n: 90 }
+      ];
+      base.forEach(b => {
+        const rec = { ...b };
+        for (let q = 5; q <= 30; q++) {
+          rec[`Metric Q${q}`] = (q + b.n) % 3 === 0 ? "Tier A" : (q + b.n) % 3 === 1 ? "Tier B" : "Tier C";
+        }
+        for (let i = 0; i < b.n; i++) rows.push(rec);
+      });
+      return rows;
+    }
+
+    const datasets = {
+      titanic: {
+        label: "Titanic",
+        dimensions: ["Survived", "Pclass", "Sex", "AgeGroup", "Embarked"],
+        pivotDim: "Survived",
+        activeAxes: ["Survived", "Pclass", "Sex", "AgeGroup", "Embarked"],
+        records: generateTitanicRecords()
+      },
+      mushrooms: {
+        label: "Mushrooms",
+        dimensions: ["Class", "Odor", "CapShape", "GillColor", "Habitat"],
+        pivotDim: "Class",
+        activeAxes: ["Class", "Odor", "CapShape", "GillColor", "Habitat"],
+        records: generateMushroomRecords()
+      },
+      covid: {
+        label: "Covid",
+        dimensions: ["Wave", "Region", "Severity", "Vaccination"],
+        pivotDim: "Severity",
+        activeAxes: ["Wave", "Region", "Severity", "Vaccination"],
+        records: generateCovidRecords()
+      },
+      survey: {
+        label: "Survey (30 Axes)",
+        dimensions: ["Role", "WorkMode", "Compensation", "Satisfaction", ...Array.from({ length: 26 }, (_, i) => `Metric Q${i + 5}`)],
+        pivotDim: "Satisfaction",
+        activeAxes: ["Role", "WorkMode", "Compensation", "Satisfaction", "Metric Q5"],
+        records: generateSurveyRecords()
+      }
+    };
+
+    let currentDsKey = "titanic";
+    let displayMode = "standard"; // 'standard' | 'paired'
+    let activeCardIndex = 0;
+
+    const datasetBar = document.getElementById("datasetBar");
+    const modeToggleBar = document.getElementById("modeToggleBar");
+    const modeSubtitle = document.getElementById("modeSubtitle");
+    const pivotLegend = document.getElementById("pivotLegend");
+    const track = document.getElementById("carouselTrack");
+    const dotsContainer = document.getElementById("dotsContainer");
+    const activeAxesList = document.getElementById("activeAxesList");
+    const axisCounter = document.getElementById("axisCounter");
+    const toast = document.getElementById("statusToast");
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    function getCategories(records, dimName) {
+      return [...new Set(records.map(r => r[dimName]))];
+    }
+
+    function getPivotColorMap(ds) {
+      const pivotCats = getCategories(ds.records, ds.pivotDim);
+      const map = {};
+      pivotCats.forEach((cat, idx) => {
+        map[cat] = PIVOT_PALETTE[idx % PIVOT_PALETTE.length];
+      });
+      return map;
+    }
+
+    function renderDatasetBar() {
+      datasetBar.innerHTML = "";
+      Object.entries(datasets).forEach(([key, ds]) => {
+        const btn = document.createElement("button");
+        btn.className = `ds-pill ${key === currentDsKey ? "active" : ""}`;
+        btn.innerHTML = `${ds.label} <span class="count">${ds.dimensions.length}D</span>`;
+        btn.addEventListener("click", () => {
+          if (currentDsKey === key) return;
+          currentDsKey = key;
+          activeCardIndex = 0;
+          renderAll();
+          window.dispatchEvent(new CustomEvent("datasetChanged", {
+            detail: { dataset: key, mode: displayMode, pivotDim: datasets[key].pivotDim, activeAxes: datasets[key].activeAxes }
+          }));
+        });
+        datasetBar.appendChild(btn);
+      });
+    }
+
+    function updateModeUI() {
+      modeToggleBar.querySelectorAll(".mode-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === displayMode);
+      });
+      modeSubtitle.textContent = displayMode === "standard"
+        ? "Standard Mode: Single-dimension stacked bars colored by Pivot Dimension"
+        : "Paired Mode: Primary category bars stacked horizontally by paired dimension sub-groups & Pivot color";
+    }
+
+    function renderPivotLegend() {
+      const ds = datasets[currentDsKey];
+      const colorMap = getPivotColorMap(ds);
+      const itemsHTML = Object.entries(colorMap).map(([cat, color]) => `
+        <span class="legend-item">
+          <i class="legend-swatch" style="background:${color};"></i>
+          ${cat}
+        </span>
+      `).join("");
+
+      pivotLegend.innerHTML = `<span class="pivot-legend-title">Pivot (${ds.pivotDim}):</span>${itemsHTML}`;
+    }
+
+    // Standard Mode: Each category bar of dimName is stacked by Pivot Dimension colors
+    function buildStandardModeBarsHTML(ds, dimName, pivotColorMap) {
+      const records = ds.records;
+      const totalRecords = records.length;
+      const dimCats = getCategories(records, dimName);
+      const pivotCats = Object.keys(pivotColorMap);
+
+      const catCounts = dimCats.map(cat => records.filter(r => r[dimName] === cat).length);
+      const maxCatCount = Math.max(...catCounts, 1);
+
+      const rowsHTML = dimCats.map(cat => {
+        const matchingRows = records.filter(r => r[dimName] === cat);
+        const catTotal = matchingRows.length;
+        const pctOfDataset = Math.round((catTotal / totalRecords) * 100);
+        const barTotalWidthPct = Math.max(12, (catTotal / maxCatCount) * 100);
+
+        const segmentsHTML = pivotCats.map(pCat => {
+          const subCount = matchingRows.filter(r => r[ds.pivotDim] === pCat).length;
+          if (subCount === 0) return "";
+          const segPct = (subCount / catTotal) * barTotalWidthPct;
+          const color = pivotColorMap[pCat];
+          return `<div class="bar-segment" style="width:${segPct}%; background:${color};" title="${cat} | ${ds.pivotDim}=${pCat}: ${subCount} records"></div>`;
+        }).join("");
+
+        return `
+          <div class="cat-row">
+            <div class="cat-header">
+              <span>${cat}</span>
+              <span class="cat-total">${catTotal} (${pctOfDataset}%)</span>
+            </div>
+            <div class="stacked-bar-track">${segmentsHTML}</div>
+          </div>
+        `;
+      }).join("");
+
+      return `<div class="ppc-axis-box"><div class="ppc-spine"></div>${rowsHTML}</div>`;
+    }
+
+    // Paired Mode (Stacked Bars): Each primary category bar of dimA is horizontally stacked into sub-blocks for dimB,
+    // with each sub-block internally segmented by Pivot Dimension color!
+    function buildPairedModeBarsHTML(ds, dimA, dimB, pivotColorMap) {
+      const records = ds.records;
+      const totalRecords = records.length;
+      const catsA = getCategories(records, dimA);
+      const catsB = getCategories(records, dimB);
+      const pivotCats = Object.keys(pivotColorMap);
+
+      const catACounts = catsA.map(cA => records.filter(r => r[dimA] === cA).length);
+      const maxCatACount = Math.max(...catACounts, 1);
+
+      const rowsHTML = catsA.map(cA => {
+        const rowsForA = records.filter(r => r[dimA] === cA);
+        const totalA = rowsForA.length;
+        const pctOfDataset = Math.round((totalA / totalRecords) * 100);
+        const barTotalWidthPct = Math.max(14, (totalA / maxCatACount) * 100);
+
+        // Stack sub-groups of paired dimension dimB horizontally along the bar
+        const subBlocksHTML = catsB.map(cB => {
+          const rowsForAB = rowsForA.filter(r => r[dimB] === cB);
+          if (rowsForAB.length === 0) return "";
+
+          const subBlockWidthPct = (rowsForAB.length / totalA) * barTotalWidthPct;
+
+          // Inside each dimB sub-block, segment by Pivot Dimension color
+          const pivotSegsHTML = pivotCats.map(pCat => {
+            const countABP = rowsForAB.filter(r => r[ds.pivotDim] === pCat).length;
+            if (countABP === 0) return "";
+            const innerPct = (countABP / rowsForAB.length) * 100;
+            const color = pivotColorMap[pCat];
+            return `<div class="bar-segment" style="width:${innerPct}%; background:${color};" title="${dimA}=${cA} + ${dimB}=${cB} | ${ds.pivotDim}=${pCat}: ${countABP} records">${subBlockWidthPct > 24 && innerPct > 35 ? cB.slice(0, 6) : ""}</div>`;
+          }).join("");
+
+          return `<div class="paired-group-block" style="width:${subBlockWidthPct}%;" title="${cA} + ${cB}: ${rowsForAB.length} records">${pivotSegsHTML}</div>`;
+        }).join("");
+
+        // Breakdown chips underneath stacked bar so paired composition is crystal clear
+        const breakdownChips = catsB.map(cB => {
+          const cnt = rowsForA.filter(r => r[dimB] === cB).length;
+          return cnt > 0 ? `<span class="paired-chip">${cB}: ${cnt}</span>` : "";
+        }).join("");
+
+        return `
+          <div class="cat-row">
+            <div class="cat-header">
+              <span>${cA}</span>
+              <span class="cat-total">${totalA} (${pctOfDataset}%)</span>
+            </div>
+            <div class="stacked-bar-track">${subBlocksHTML}</div>
+            <div class="paired-sub-legend">${breakdownChips}</div>
+          </div>
+        `;
+      }).join("");
+
+      return `<div class="ppc-axis-box"><div class="ppc-spine"></div>${rowsHTML}</div>`;
+    }
+
+    function renderCarousel() {
+      const ds = datasets[currentDsKey];
+      const pivotColorMap = getPivotColorMap(ds);
+      const dims = ds.dimensions;
+      track.innerHTML = "";
+      dotsContainer.innerHTML = "";
+
+      dims.forEach((dimName, idx) => {
+        const isPivot = ds.pivotDim === dimName;
+        const isPinned = ds.activeAxes.includes(dimName);
+        const pairedDim = dims[(idx + 1) % dims.length];
+        const isPaired = displayMode === "paired";
+
+        const card = document.createElement("article");
+        card.className = `dim-card ${isPivot ? "is-pivot" : ""} ${isPaired ? "paired-mode" : ""}`;
+
+        const titleHTML = isPaired
+          ? `${dimName} <span class="pair-arrow">+</span> ${pairedDim}`
+          : dimName;
+
+        const subtitleHTML = isPaired
+          ? `Stacked bars for <strong>${dimName}</strong> subdivided by <strong>${pairedDim}</strong> &amp; <strong>${ds.pivotDim}</strong>`
+          : (isPivot
+              ? `Self-colored reference bars defining global color encoding`
+              : `Affixed stacked bars segmented by <strong>${ds.pivotDim}</strong>`);
+
+        const barsHTML = isPaired
+          ? buildPairedModeBarsHTML(ds, dimName, pairedDim, pivotColorMap)
+          : buildStandardModeBarsHTML(ds, dimName, pivotColorMap);
+
+        card.innerHTML = `
+          <div>
+            <div class="card-top">
+              <span class="axis-index">${isPaired ? `Paired Stack #${idx + 1}` : `Axis #${idx + 1}`} of ${dims.length}</span>
+              ${isPivot
+                ? `<span class="pivot-badge">★ Pivot Axis</span>`
+                : `<span class="axis-role-badge">${isPaired ? "Paired Stacked" : "Standard Stacked"}</span>`
+              }
+            </div>
+            <h2 class="dim-name">${titleHTML}</h2>
+            <p class="dim-sub">${subtitleHTML}</p>
+          </div>
+
+          ${barsHTML}
+
+          <div class="card-actions">
+            <button type="button" class="action-btn btn-set-pivot ${isPivot ? "current" : ""}">
+              ${isPivot ? "★ Active Pivot" : "Set as Pivot"}
+            </button>
+            <button type="button" class="action-btn btn-toggle ${isPinned ? "pinned" : ""}">
+              ${isPinned ? "✓ On Chart" : "+ Add Axis"}
+            </button>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          if (idx !== activeCardIndex) {
+            goToSlide(idx);
+            return;
+          }
+          if (e.target.classList.contains("btn-set-pivot")) {
+            setPivotDimension(dimName);
+          } else if (e.target.classList.contains("btn-toggle")) {
+            toggleAxis(dimName);
+          }
+        });
+
+        track.appendChild(card);
+
+        const dot = document.createElement("button");
+        dot.className = "dot";
+        dot.ariaLabel = `Select axis ${dimName}`;
+        dot.addEventListener("click", () => goToSlide(idx));
+        dotsContainer.appendChild(dot);
+      });
+
+      updatePositions();
+    }
+
+    function updatePositions() {
+      const cards = document.querySelectorAll(".dim-card");
+      const dots = document.querySelectorAll(".dot");
+      const total = cards.length;
+
+      cards.forEach((card, idx) => {
+        let offset = idx - activeCardIndex;
+        if (offset > Math.floor(total / 2)) offset -= total;
+        if (offset < -Math.floor(total / 2)) offset += total;
+
+        const absOffset = Math.abs(offset);
+        const isActive = offset === 0;
+
+        card.classList.toggle("active", isActive);
+        if (dots[idx]) dots[idx].classList.toggle("active", isActive);
+
+        const translateX = offset * 270;
+        const translateZ = isActive ? 65 : -130 * Math.min(absOffset, 3);
+        const rotateY = Math.max(-45, Math.min(45, offset * -24));
+        const scale = isActive ? 1 : Math.max(0.75, 1 - absOffset * 0.11);
+        const opacity = absOffset > 2 ? 0 : absOffset === 2 ? 0.35 : isActive ? 1 : 0.78;
+
+        card.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`;
+        card.style.zIndex = 100 - absOffset;
+        card.style.opacity = opacity;
+        card.style.pointerEvents = absOffset > 2 ? "none" : "auto";
+      });
+    }
+
+    function goToSlide(index) {
+      const total = datasets[currentDsKey].dimensions.length;
+      activeCardIndex = (index + total) % total;
+      updatePositions();
+    }
+
+    function setPivotDimension(dimName) {
+      const ds = datasets[currentDsKey];
+      if (ds.pivotDim === dimName) return;
+      ds.pivotDim = dimName;
+      if (!ds.activeAxes.includes(dimName)) {
+        ds.activeAxes.unshift(dimName);
+      }
+      renderAll();
+      showToast(`Pivoted all ${displayMode === "paired" ? "paired stacked " : ""}bars to "${dimName}"`);
+      window.dispatchEvent(new CustomEvent("ppcPivotChanged", {
+        detail: { dataset: currentDsKey, mode: displayMode, pivotDim: dimName, activeAxes: ds.activeAxes }
+      }));
+    }
+
+    function toggleAxis(dimName) {
+      const ds = datasets[currentDsKey];
+      const idx = ds.activeAxes.indexOf(dimName);
+      if (idx > -1) {
+        if (ds.activeAxes.length <= 2) {
+          showToast("Keep at least 2 parallel axes active.");
+          return;
+        }
+        ds.activeAxes.splice(idx, 1);
+        showToast(`Removed "${dimName}" from parallel axes`);
+      } else {
+        if (ds.activeAxes.length >= 30) {
+          showToast("Maximum 30 pivot axes reached.");
+          return;
+        }
+        ds.activeAxes.push(dimName);
+        showToast(`Added "${dimName}" to parallel axes`);
+      }
+      renderAll();
+      window.dispatchEvent(new CustomEvent("ppcAxesUpdated", {
+        detail: { dataset: currentDsKey, mode: displayMode, pivotDim: ds.pivotDim, activeAxes: ds.activeAxes }
+      }));
+    }
+
+    function renderActiveAxesBar() {
+      const ds = datasets[currentDsKey];
+      activeAxesList.innerHTML = `<span class="axes-label">${displayMode === "paired" ? "Paired Stacked Axes:" : "Parallel Axes Order:"}</span>` +
+        ds.activeAxes.map((name, i) => {
+          const isPivot = name === ds.pivotDim;
+          const nextName = ds.activeAxes[(i + 1) % ds.activeAxes.length];
+          const label = displayMode === "paired" ? `${name} + ${nextName}` : name;
+          return `<span class="axis-chip ${isPivot ? "pivot-chip" : ""}" data-axis="${name}" title="Click to remove ${name}">${isPivot ? "★ " : ""}${label} &times;</span>`;
+        }).join("");
+
+      activeAxesList.querySelectorAll(".axis-chip").forEach(chip => {
+        chip.addEventListener("click", () => toggleAxis(chip.dataset.axis));
+      });
+
+      axisCounter.textContent = `${ds.activeAxes.length} / ${ds.dimensions.length} axes visible (${displayMode.toUpperCase()})`;
+    }
+
+    function renderAll() {
+      renderDatasetBar();
+      updateModeUI();
+      renderPivotLegend();
+      renderCarousel();
+      renderActiveAxesBar();
+    }
+
+    modeToggleBar.querySelectorAll(".mode-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const newMode = btn.dataset.mode;
+        if (displayMode === newMode) return;
+        displayMode = newMode;
+        renderAll();
+        showToast(`Switched to ${newMode === "paired" ? "Paired Mode (Stacked Sub-Group Bars)" : "Standard Mode (Single Dimension Stacked Bars)"}`);
+        window.dispatchEvent(new CustomEvent("ppcModeChanged", {
+          detail: { dataset: currentDsKey, mode: displayMode, pivotDim: datasets[currentDsKey].pivotDim, activeAxes: datasets[currentDsKey].activeAxes }
+        }));
+      });
+    });
+
+    document.getElementById("prevBtn").addEventListener("click", () => goToSlide(activeCardIndex - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => goToSlide(activeCardIndex + 1));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") goToSlide(activeCardIndex - 1);
+      if (e.key === "ArrowRight") goToSlide(activeCardIndex + 1);
+      if (e.key === "Enter") {
+        setPivotDimension(datasets[currentDsKey].dimensions[activeCardIndex]);
+      }
+      if (e.key.toLowerCase() === "m") {
+        displayMode = displayMode === "standard" ? "paired" : "standard";
+        renderAll();
+      }
+    });
+
+    let startX = 0;
+    let isDragging = false;
+    const stage = document.getElementById("carouselStage");
+
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button") || e.target.closest(".ppc-axis-box")) return;
+      startX = e.clientX;
+      isDragging = true;
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      const diff = e.clientX - startX;
+      if (Math.abs(diff) > 40) {
+        goToSlide(diff > 0 ? activeCardIndex - 1 : activeCardIndex + 1);
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
